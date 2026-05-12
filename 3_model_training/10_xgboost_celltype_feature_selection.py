@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 14. Age-adjusted score-test feature selection for per-cell-type imaging cols.
+# 10. Age-adjusted score-test feature selection for per-cell-type imaging cols.
 #
 # Inputs:  data/image_features_celltype.parquet, training_set_clinical.csv
 # Outputs: data/selected_imaging_features.json (top-K),

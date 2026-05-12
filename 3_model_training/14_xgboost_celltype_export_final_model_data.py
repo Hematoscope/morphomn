@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 18. Export feature matrices used by the celltype XGBoost models.
+# 14. Export feature matrices used by the celltype XGBoost models.
 #
 # Inputs:  selected_imaging_features.json, image_features_celltype.parquet,
 #          image_features.parquet (fractions), clinical CSVs

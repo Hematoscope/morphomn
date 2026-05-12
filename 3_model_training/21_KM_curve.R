@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 24. Kaplan-Meier cumulative-incidence curves for predicted risk groups
+# 21. Kaplan-Meier cumulative-incidence curves for predicted risk groups
 #
 # Inputs:  subject_preds_testset.csv (subject-level predictions and survival)
 # Outputs: cumulative incidence KM plot (PNG) and Cox/C-index summaries

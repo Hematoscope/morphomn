@@ -1,8 +1,8 @@
 # ---------------------------------------------------------------------------
-# 10. Assemble per-sample XGBoost predictions for mean/max ablation models.
+# 13. Assemble per-sample celltype XGBoost predictions across all/clin/morph.
 #
 # Inputs:  saved val/test probability .npy arrays, clinical CSVs (labels)
-# Outputs: results/xgboost_mean_max/xgboost_predictions.csv
+# Outputs: results/xgboost/xgboost_predictions.csv
 # ---------------------------------------------------------------------------
 
 import os
@@ -13,11 +13,10 @@ _here   = os.path.dirname(os.path.abspath(__file__))
 BASE    = os.path.dirname(os.path.dirname(_here))
 BASE    = os.path.join(BASE, 'model_training')
 DATA    = os.path.join(BASE, 'data')
-RESULTS = os.path.join(BASE, 'results/xgboost_mean_max')
+RESULTS = os.path.join(BASE, 'results/xgboost')
 os.makedirs(RESULTS, exist_ok=True)
 
-BETA2     = 10
-MIN_TP_FP = 0.1
+BETA2 = 10
 
 
 # ── Threshold helpers ──────────────────────────────────────────────────────────
@@ -34,8 +33,6 @@ def find_f10_threshold(y_true, y_score, n=600):
         fp = int(( yp & (y_true == 0)).sum())
         fn = int((~yp & (y_true == 1)).sum())
         if tp + fp == 0:
-            continue
-        if fp > 0 and tp < MIN_TP_FP * fp:
             continue
         v = _f_beta(tp, fp, fn)
         if v > best_f:
@@ -64,16 +61,17 @@ print(f'  Test: {len(test_meta)} patients  (pos={test_labels.sum()})')
 
 
 # ── Models to process ─────────────────────────────────────────────────────────
+# Probability arrays saved by 17_xgboost_celltype.py
+# out_prefix → output column suffix
 MODELS = [
-    ('all',  'All features'),
-    ('clin', 'Clinical only'),
-    ('morph','Morphology only'),
+    ('xgb_celltype_all',        'all',   'Clinical + top-1000 imaging'),
+    ('xgb_celltype_clinical',   'clin',  'Clinical only'),
+    ('xgb_celltype_morphology', 'morph', 'Morphology only (top-1000)'),
 ]
 
-# Accumulate probability / prediction columns into the metadata frames
-for mode, label in MODELS:
-    val_probs  = np.load(os.path.join(RESULTS, f'xgb_{mode}_val_probs.npy'))
-    test_probs = np.load(os.path.join(RESULTS, f'xgb_{mode}_test_probs.npy'))
+for file_stem, col_suffix, label in MODELS:
+    val_probs  = np.load(os.path.join(RESULTS, f'{file_stem}_val_probs.npy'))
+    test_probs = np.load(os.path.join(RESULTS, f'{file_stem}_test_probs.npy'))
 
     thr = find_f10_threshold(val_labels, val_probs)
 
@@ -84,11 +82,10 @@ for mode, label in MODELS:
           f'val F10={_f_beta(tp, fp, fn):.4f}  '
           f'val Recall={tp/(tp+fn):.4f}  val Prec={tp/(tp+fp):.4f}')
 
-    val_meta[f'prob_{mode}']  = val_probs.round(6)
-    val_meta[f'pred_{mode}']  = (val_probs >= thr).astype(int)
-
-    test_meta[f'prob_{mode}'] = test_probs.round(6)
-    test_meta[f'pred_{mode}'] = (test_probs >= thr).astype(int)
+    val_meta[f'prob_{col_suffix}']  = val_probs.round(6)
+    val_meta[f'pred_{col_suffix}']  = (val_probs >= thr).astype(int)
+    test_meta[f'prob_{col_suffix}'] = test_probs.round(6)
+    test_meta[f'pred_{col_suffix}'] = (test_probs >= thr).astype(int)
 
 
 # ── Combine and export ─────────────────────────────────────────────────────────
@@ -99,7 +96,7 @@ out = pd.concat([val_meta, test_meta], ignore_index=True)
 
 col_order = (
     ['year', 'album_id', 'split', 'true_label']
-    + [f'{p}_{m}' for p in ('prob', 'pred') for m, _ in MODELS]
+    + [f'{p}_{s}' for p in ('prob', 'pred') for _, s, _ in MODELS]
 )
 out = out[col_order]
 

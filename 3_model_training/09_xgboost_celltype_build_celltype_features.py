@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 12. Build per-cell-type embedding features (mean/p95/p05) for each patient.
+# 09. Build per-cell-type embedding features (mean/p95/p05) for each patient.
 #
 # Inputs:  data/parquet/*.parquet (per-cell embeddings X0..X383 + celltype)
 # Outputs: data/image_features_celltype.parquet

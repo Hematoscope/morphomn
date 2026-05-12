@@ -12,8 +12,8 @@ demographics, and diagnoses, and trains several classifier families:
 - Multiple-instance learning (MIL) deep models: **gated ABMIL** and a
   **cell-type-aware Transformer-MIL**.
 - A **MaxPool MIL** baseline.
-- Gradient-boosted decision trees: **XGBoost** (with mean/max embedding
-  pooling and a per-celltype p95/p05 feature variant).
+- Gradient-boosted decision trees: **XGBoost** using a per-cell-type
+  p95 / p05 feature variant of the morphology embeddings.
 
 Model interpretability is assessed with attention weights, gradient×input,
 and SHAP.
@@ -57,24 +57,20 @@ final_scripts/
     ├── 06_maxpool_predictions.py
     ├── 07_confusion_matrices.py
     ├── 08_feature_importance.py
-    ├── 09_xgboost_meanmax_ablation.py
-    ├── 10_xgboost_meanmax_predictions.py
-    ├── 11_xgboost_meanmax_export_model_data.py
-    ├── 12_xgboost_celltype_build_celltype_features.py
-    ├── 13_xgboost_celltype_ablation_topk.py
-    ├── 14_xgboost_celltype_feature_selection.py
-    ├── 15_xgboost_celltype_SHAP_extraction.R
-    ├── 16_xgboost_celltype_model_training.py
-    ├── 17a_xgboost_SHAP_extraction.R
-    ├── 17b_SHAP.R
-    ├── 18_xgboost_celltype_final_predictions.py
-    ├── 19_xgboost_celltype_export_final_model_data.py
-    ├── 20_model_calibration.R
-    ├── 21_celltypes_in_SSL.R
-    ├── 22_genomics.R
-    ├── 23_Balloon_plot_downstream_analyses.R
-    ├── 24_KM_curve.R
-    └── 25_performance.R
+    ├── 09_xgboost_celltype_build_celltype_features.py
+    ├── 10_xgboost_celltype_feature_selection.py
+    ├── 11_xgboost_celltype_ablation_topk.py
+    ├── 12_xgboost_celltype_model_training.py
+    ├── 13_xgboost_celltype_final_predictions.py
+    ├── 14_xgboost_celltype_export_final_model_data.py
+    ├── 15_xgboost_SHAP_extraction.R
+    ├── 16_SHAP.R
+    ├── 17_model_calibration.R
+    ├── 18_celltypes_in_SSL.R
+    ├── 19_genomics.R
+    ├── 20_Balloon_plot_downstream_analyses.R
+    ├── 21_KM_curve.R
+    └── 22_performance.R
 ```
 
 ---
@@ -121,24 +117,20 @@ SHAP extraction and downstream summaries.
 | `06_maxpool_predictions.py` | MaxPool predictions on validation / test |
 | `07_confusion_matrices.py` | Confusion matrices and a model-performance CSV for the MIL models |
 | `08_feature_importance.py` | Feature importance for the MIL models (MaxPool gradient×input, ABMIL gradient + attention, Transformer gradient + CLS attention) |
-| `09_xgboost_meanmax_ablation.py` | Three XGBoost variants (all / clinical-only / morphology-only) using mean+max pooled embeddings + fractions; SHAP |
-| `10_xgboost_meanmax_predictions.py` | Assemble per-sample predictions across the three XGBoost variants |
-| `11_xgboost_meanmax_export_model_data.py` | Export the feature matrices used by the mean/max XGBoost models |
-| `12_xgboost_celltype_build_celltype_features.py` | Build per-celltype morphology features (mean, p95, p05 for each embedding dim per cell type — 13 824 features) |
-| `13_xgboost_celltype_ablation_topk.py` | Top-K (100 / 500 / 1 000) feature-budget ablation |
-| `14_xgboost_celltype_feature_selection.py` | Age-adjusted Lagrange-multiplier score test; selects the top 1 000 features |
-| `15_xgboost_celltype_SHAP_extraction.R` | SHAP values for the celltype "all" XGBoost model (top 25 features) |
-| `16_xgboost_celltype_model_training.py` | Final XGBoost models trained on the top-1 000 per-celltype features |
-| `17a_xgboost_SHAP_extraction.R` | SHAP extraction for the celltype "all" model |
-| `17b_SHAP.R` | SHAP value visualisation: per-feature SHAP-vs-value PNGs and a top-10 panel |
-| `18_xgboost_celltype_final_predictions.py` | Assemble per-sample predictions from the three celltype XGBoost models |
-| `19_xgboost_celltype_export_final_model_data.py` | Export the feature matrices used by the celltype XGBoost models |
-| `20_model_calibration.R` | Calibration plot of final XGBoost predictions using `rms::val.prob` |
-| `21_celltypes_in_SSL.R` | Cell-type distribution of the top-1 000 selected features |
-| `22_genomics.R` | Wilcoxon tests linking driver mutations / cytogenetic abnormalities to morphology features |
-| `23_Balloon_plot_downstream_analyses.R` | Balloon plots of downstream clinical/lab comparisons (Preleukemia vs. Control, and TP/TN/FP/FN subgroups) |
-| `24_KM_curve.R` | Kaplan-Meier cumulative-incidence curves stratified by predicted risk group; Cox models and C-index |
-| `25_performance.R` | Final performance summary — confusion matrices, ROC / PR curves, per-cohort and per-disease metrics |
+| `09_xgboost_celltype_build_celltype_features.py` | Build per-celltype morphology features (mean, p95, p05 for each embedding dim per cell type — 13 824 features) |
+| `10_xgboost_celltype_feature_selection.py` | Age-adjusted Lagrange-multiplier score test; selects the top 1 000 features |
+| `11_xgboost_celltype_ablation_topk.py` | Top-K (100 / 500 / 1 000) feature-budget ablation |
+| `12_xgboost_celltype_model_training.py` | Final XGBoost models trained on the top-1 000 per-celltype features |
+| `13_xgboost_celltype_final_predictions.py` | Assemble per-sample predictions from the three celltype XGBoost models |
+| `14_xgboost_celltype_export_final_model_data.py` | Export the feature matrices used by the celltype XGBoost models |
+| `15_xgboost_SHAP_extraction.R` | SHAP extraction for the celltype "all" model |
+| `16_SHAP.R` | SHAP value visualisation: per-feature SHAP-vs-value PNGs and a top-10 panel |
+| `17_model_calibration.R` | Calibration plot of final XGBoost predictions using `rms::val.prob` |
+| `18_celltypes_in_SSL.R` | Cell-type distribution of the top-1 000 selected features |
+| `19_genomics.R` | Wilcoxon tests linking driver mutations / cytogenetic abnormalities to morphology features |
+| `20_Balloon_plot_downstream_analyses.R` | Balloon plots of downstream clinical/lab comparisons (Preleukemia vs. Control, and TP/TN/FP/FN subgroups) |
+| `21_KM_curve.R` | Kaplan-Meier cumulative-incidence curves stratified by predicted risk group; Cox models and C-index |
+| `22_performance.R` | Final performance summary — confusion matrices, ROC / PR curves, per-cohort and per-disease metrics |
 
 ### Numbering convention
 
@@ -225,29 +217,23 @@ python 06_maxpool_predictions.py
 python 07_confusion_matrices.py
 python 08_feature_importance.py
 
-# XGBoost — mean/max
-python 09_xgboost_meanmax_ablation.py
-python 10_xgboost_meanmax_predictions.py
-python 11_xgboost_meanmax_export_model_data.py
-
-# XGBoost — per-celltype
-python 12_xgboost_celltype_build_celltype_features.py
-python 14_xgboost_celltype_feature_selection.py
-python 13_xgboost_celltype_ablation_topk.py
-python 16_xgboost_celltype_model_training.py
-python 18_xgboost_celltype_final_predictions.py
-python 19_xgboost_celltype_export_final_model_data.py
-Rscript 15_xgboost_celltype_SHAP_extraction.R
-Rscript 17a_xgboost_SHAP_extraction.R
-Rscript 17b_SHAP.R
+# XGBoost — per-celltype p95 / p05 features
+python 09_xgboost_celltype_build_celltype_features.py
+python 10_xgboost_celltype_feature_selection.py
+python 11_xgboost_celltype_ablation_topk.py
+python 12_xgboost_celltype_model_training.py
+python 13_xgboost_celltype_final_predictions.py
+python 14_xgboost_celltype_export_final_model_data.py
+Rscript 15_xgboost_SHAP_extraction.R
+Rscript 16_SHAP.R
 
 # Downstream R analyses
-Rscript 20_model_calibration.R
-Rscript 21_celltypes_in_SSL.R
-Rscript 22_genomics.R
-Rscript 23_Balloon_plot_downstream_analyses.R
-Rscript 24_KM_curve.R
-Rscript 25_performance.R
+Rscript 17_model_calibration.R
+Rscript 18_celltypes_in_SSL.R
+Rscript 19_genomics.R
+Rscript 20_Balloon_plot_downstream_analyses.R
+Rscript 21_KM_curve.R
+Rscript 22_performance.R
 ```
 
 ---

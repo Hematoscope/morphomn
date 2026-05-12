@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 20. Model calibration plot (XGBoost predictions vs. observed survival)
+# 17. Model calibration plot (XGBoost predictions vs. observed survival)
 #
 # Inputs:  clinical data with time/event info
 #          XGBoost test predictions

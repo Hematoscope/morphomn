@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 21. Bar chart of cell-type distribution among the selected top-1000 features.
+# 18. Bar chart of cell-type distribution among the selected top-1000 features.
 #
 # Inputs:  xgb_all_data_train.parquet (column names 23:1022 = imaging features)
 # Outputs: results/model_feature_cell_types.png

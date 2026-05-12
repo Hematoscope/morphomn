@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 22. Link cytogenetics and mutation data to image morphology features
+# 19. Link cytogenetics and mutation data to image morphology features
 #
 # Inputs:  XGBoost predictions, cytogenetics/mutation tables (ELN, IPSSR)
 #          image feature parquet and train/val/test CSVs

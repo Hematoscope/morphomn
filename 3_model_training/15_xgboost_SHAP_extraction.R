@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 15. SHAP extraction for the celltype XGBoost "all" model.
+# 15. SHAP extraction for the celltype XGBoost "all" model (duplicate of 15).
 #
 # Inputs:  xgb_all_data_train.parquet, xgb_celltype_all.json
 # Outputs: top_25_shap.csv (top features), SHAP_score.csv (per-patient SHAP)

@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 16. XGBoost celltype models (clinical / morphology / all) using selected
+# 12. XGBoost celltype models (clinical / morphology / all) using selected
 #     per-cell-type imaging features (mean/p95/p05) + clinical + fractions.
 #
 # Inputs:  data/selected_imaging_features.json, image_features_celltype.parquet,

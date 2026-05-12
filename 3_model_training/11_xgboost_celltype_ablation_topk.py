@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 13. XGBoost top-K ablation (K = 100/500/1000 age-adjusted imaging features)
+# 11. XGBoost top-K ablation (K = 100/500/1000 age-adjusted imaging features)
 #     trained as clinical, morphology, and combined models per K.
 #
 # Inputs:  data/imaging_feature_pvalues.csv (pre-ranked features),
