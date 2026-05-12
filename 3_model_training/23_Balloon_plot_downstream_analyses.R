@@ -1,3 +1,9 @@
+# ---------------------------------------------------------------------------
+# 23. Balloon plots of downstream clinical/lab comparisons
+#
+# Inputs:  train/val/test CSVs, xgboost test-set predictions, test parquet
+# Outputs: balloon-plot PNGs for Preleukemia vs Control and TP/TN/FP/FN groups
+# ---------------------------------------------------------------------------
 source("~/mounts/research/src/Rfunctions/library.R")
 library(pROC)
 library(xgboost)
@@ -5,15 +11,11 @@ library(caret)
 library(SHAPforxgboost)
 library(PRROC)
 library(reshape2)
-library(patchwork) 
+library(patchwork)
 library(rstatix)
 library(pheatmap)
 
 ###################Whole set data processing#################################
-# train_df <- read_parquet("~/mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/reduced_data/train.parquet")
-# val_df   <- read_parquet("~/mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/reduced_data/val.parquet")
-# test_df  <- read_parquet("~/mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/reduced_data/test.parquet")
-
 
 train <-read_csv("~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/training_set.csv")
 sum(duplicated(train$subject_id))
@@ -27,20 +29,8 @@ df = df %>% mutate(event = ifelse(time > 0, 1, 0))
 
 
 df$male <- ifelse(df$gender == "male", 1, 0)
-# unique_samples<-read_csv("~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/unique_samples.csv")
-# df<- df %>%
-#   filter(sample_id %in% unique_samples$sample_id)
 #################### Test set data processin###############################
-# test_df  <- read_parquet("~/mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/reduced_data/test_with_all_data.parquet")
-# 
-# test_df <- test_df %>%
-#   mutate(sample_id = paste0(album_id, "_", year))
-# 
-# test_df <- test_df %>%
-#   left_join(df %>% select(sample_id, group),
-#             by = "sample_id")
 
-#test_prob<- read.csv("~/mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/test_df_sample_with_prob.csv")
 test_prob<-read.csv("~/mounts/research/husdatalake/disease/scripts/Preleukemia_mgg/model_training/results/xgboost/xgboost_predictions.csv")
 test_prob<- test_prob%>%
   mutate(sample_id = paste0(album_id, "_", year))
@@ -52,13 +42,6 @@ test_prob <- test_prob %>% select(-year, -album_id)
 
 test<- test %>%
   inner_join(test_prob, by =  "sample_id")
-
-# test<- test%>%
-#   left_join(
-#     test_prob %>%
-#       select(sample_id, true_label, pred_class),
-#     by = c("sample_ids" = "sample_id")
-#   )
 
 
 test <- test %>%
@@ -317,11 +300,6 @@ test_df <- test_df %>%
   left_join(df %>% select(sample_id, group),
             by = "sample_id")
 
-# test_prob<-read.csv("~/mounts/research/husdatalake/disease/scripts/Preleukemia_mgg/model_training/results/xgboost/xgboost_predictions.csv")
-
-# test_df <- test_df %>%
-#   mutate(sample_ids = paste0(year, "_", album_id))
-
 
 test_df <- test_df  %>%
   inner_join(test_prob, by = "sample_id")
@@ -337,13 +315,6 @@ test_df <- test_df %>%
       TRUE ~ NA_character_  # for any missing values
     )
   )
-# test_df <- test_df %>%
-#   left_join(
-#     df_giant_platelet %>% 
-#       select(sample_id, n_of_giant_plt),
-#     by = "sample_id"
-#   ) %>%
-#   mutate(n_of_giant_plt = ifelse(is.na(n_of_giant_plt), 0, n_of_giant_plt))
 
 test_df$group_p <- ifelse(test_df$pred_all == 1,
                           "predicted_pos",

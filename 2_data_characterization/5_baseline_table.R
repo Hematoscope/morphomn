@@ -1,6 +1,10 @@
+# ---------------------------------------------------------------------------
+# 5. Baseline characteristics tables (overall, by group, by set)
+#
+# Inputs:  whole train/val/test CSV, combined clinical + image data RDS
+# Outputs: baseline characteristic gt tables saved as PNG and DOCX
+# ---------------------------------------------------------------------------
 source("~/mounts/research/src/Rfunctions/library.R")
-#library(readxl)
-#library(writexl)
 library(gt)
 library(xgboost)
 library(survival)
@@ -14,7 +18,6 @@ library(SHAPforxgboost)
 library(arrow)
 library(officer)
 library(gtsummary)
-# setwd("~/mounts/research/husdatalake/disease/results/Preleukemia_mgg/Theerin's_results")
 
 data<-read.csv("~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/whole_train_val_test.csv")
 data2<- readRDS("~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data.rds")
@@ -75,28 +78,6 @@ test_df  <- test_df  %>%
 df <- bind_rows(train_df, val_df, test_df)
 df = df %>% mutate(event = ifelse(time > 0, 1, 0))
 
-# unique_samples <- bind_rows(
-#   train_df %>% select(sample_id) %>% mutate(set = "train"),
-#   val_df %>% select(sample_id) %>% mutate(set = "validation"),
-#   test_df %>% select(sample_id) %>% mutate(set = "test")
-# ) %>%
-#   distinct(sample_id, .keep_all = TRUE)
-
-#write.csv(unique_samples, "~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/unique_samples.csv", row.names = FALSE)
-
-# sum(grepl("^0", unique_samples$sample_id))
-# missing_df <- clinical_data[!(clinical_data$sample_id %in% unique_samples$sample_id), ]
-# table(missing_df$cohort)
-# missing_df_cohort3 <- missing_df[missing_df$cohort == 3, ]
-
-
-
-# data <- data %>%
-#   filter(sample_id %in% unique_samples$sample_id)
-# data$set <- unique_samples$set[
-#   match(data$sample_id, unique_samples$sample_id)
-# ]
-
 # Suppose feature_cols is a character vector of column names
 clinical_features <- c("age","gender","hb","wbc","plt","mch","mchc","rdw","ba","eo","lym",
                        "metamyelo","mo","myelo","ne","band")
@@ -105,21 +86,8 @@ feature_cols <- clinical_features
 selected_data <- data %>%
   select(album_id, year, set, all_of(feature_cols))
 
-# Save to CSV
-# write.csv(selected_data, "~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/selected_data.csv", row.names = FALSE)
 unique(data$set)
 ######################
-# data <- data %>%
-#   mutate(
-#     # Define diagnosis group
-#     diagnosis = case_when(
-#       MDS == 1 ~ "MDS",
-#       AML == 1 ~ "AML",
-#       TRUE ~ "Control"   # if neither AML nor MDS
-#     ),
-#     gender = factor(gender),
-#     group = factor(group)
-#   )
 
 data$cohort <- factor(data$cohort,
                       levels = c(1, 2, 3, 4),
@@ -170,21 +138,6 @@ hist(
   xlab = "Time to Event (days)",
   ylab = "Frequency"
 )
-
-###make unique rows from henkilotunnus###
-# data_with_id <- data %>%
-#   filter(!is.na(henkilotunnus)) %>%
-#   group_by(henkilotunnus) %>%
-#   arrange(desc(date_of_sampling)) %>%
-#   slice_head(n = 1) %>%
-#   ungroup()
-# 
-# data_na <- data %>%
-#   filter(is.na(henkilotunnus))
-# 
-# data_unique <- bind_rows(data_with_id, data_na)
-
-
 
 ### make table1 ####
 data %>%

@@ -1,3 +1,9 @@
+# ---------------------------------------------------------------------------
+# 24. Kaplan-Meier cumulative-incidence curves for predicted risk groups
+#
+# Inputs:  subject_preds_testset.csv (subject-level predictions and survival)
+# Outputs: cumulative incidence KM plot (PNG) and Cox/C-index summaries
+# ---------------------------------------------------------------------------
 source("~/mounts/research/src/Rfunctions/library.R")
 library(pROC)
 library(xgboost)
@@ -5,7 +11,7 @@ library(caret)
 library(SHAPforxgboost)
 library(PRROC)
 library(reshape2)
-library(patchwork) 
+library(patchwork)
 library(rstatix)
 library(pheatmap)
 library(Hmisc)
@@ -16,19 +22,14 @@ library(grid)
 
 subject_preds<-read_csv("~/mounts/research/husdatalake/disease/results/Preleukemia_mgg/Theerin's_results/subject_preds_testset.csv")
 
-# # Convert days to years for plotting
-subject_preds$time_year <- subject_preds$time_to_event / 365 
+# Convert days to years for plotting
+subject_preds$time_year <- subject_preds$time_to_event / 365
 
 #####################################
 #Cumulative incidence plot
 ####################################
-# -------------------------------
-# 1. Prepare the data
-# -------------------------------
 
-
-
-# Example: create risk groups based on predicted probability
+# Create risk groups based on predicted probability
 subject_preds$risk_group <- factor(
   ifelse(subject_preds$prob_all > 0.5, "Positive Prediction", "Negative Prediction"),
   levels = c("Positive Prediction", "Negative Prediction")   # specify the order

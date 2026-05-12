@@ -1,3 +1,9 @@
+# ---------------------------------------------------------------------------
+# 17b. SHAP value visualisation (companion to 17a_xgboost_SHAP_extraction)
+#
+# Inputs:  SHAP_score.csv with per-sample SHAP values and feature values
+# Outputs: per-feature SHAP-vs-value PNGs and a combined top-10 panel PNG
+# ---------------------------------------------------------------------------
 source("~/mounts/research/src/Rfunctions/library.R")
 library(png)
 library(grid)

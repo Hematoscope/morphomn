@@ -1,0 +1,6 @@
+# Parameters
+import = "mounts/research/husdatalake/disease/data/Preleukemia_mgg"
+export = "mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg"
+results = "mounts/research/husdatalake/disease/results/Preleukemia_mgg"
+scripts = "mounts/research/husdatalake/disease/scripts/Preleukemia_mgg"
+root = "mounts/research/husdatalake/disease"

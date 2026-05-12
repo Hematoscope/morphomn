@@ -1,10 +1,14 @@
+# ---------------------------------------------------------------------------
+# 2. ICD-10 diagnoses: pre-myeloid-neoplasm vs control
+#
+# Inputs:  diagnoses_healthy_at_sampling RDS, combined train/val/test CSV
+# Outputs: ICD-10 top-diagnosis comparison barplot (PNG)
+# ---------------------------------------------------------------------------
 source("~/mounts/research/src/Rfunctions/library.R")
 library(ggpubr)
 library(scales)
 library(ggsignif)
 library(scales)
-#setwd("~/mounts/research/husdatalake/disease/results/Preleukemia_mgg/Theerin's_results")
-# diagnoses_healthy<- readRDS("~/mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/diagnoses_healthy.rds")
 
 df<- readRDS("~/mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/diagnoses_healthy_at_sampling.rds")
 df$icd_group <- substr(df$diagnoosi_koodi, 1, 1)
@@ -110,16 +114,6 @@ top5_diag <- df_plot %>%
 df_plot <- df_plot %>%
   filter(diagnoosi_koodi %in% top5_diag)
 
-# # ---- Step 2: Keep only diagnoses present in BOTH groups ----
-# diag_both_groups <- df_plot %>%
-#   group_by(diagnoosi_koodi) %>%
-#   summarise(n_groups = n_distinct(group), .groups = "drop") %>%
-#   filter(n_groups == 2) %>%
-#   pull(diagnoosi_koodi)
-# 
-# df_plot <- df_plot %>%
-#   filter(diagnoosi_koodi %in% diag_both_groups)
-
 # ---- Step 3: Rename diagnoses for plotting ----
 unique(df_plot$diagnoosi_koodi)
 df_plot <- df_plot %>%
@@ -140,9 +134,6 @@ df_plot <- df_plot %>%
 
 
 # Total patients per group
-# total_counts <- df_plot %>%
-#   group_by(group) %>%
-#   summarise(N = n(), .groups = "drop")
 total_counts <- df1 %>%
   dplyr::filter(!is.na(henkilotunnus)) %>%
   dplyr::filter(!group %in% c("aml", "mds")) %>%
@@ -234,19 +225,6 @@ i<-ggplot(prop_df, aes(x = diagnosis_label, y = prop, fill = group)) +
   geom_text(aes(label = scales::percent(prop, accuracy = 0.1)),
             position = position_dodge(width = 0.75, reverse = TRUE),
             vjust = 0.25, size = 3, hjust = -0.2, color = "black") +
-  # ---- Manually add bracket ----
-# Adjust xmin/xmax = x positions of the two bars (control vs preleukemia)
-# y = height of bracket
-# geom_segment(aes(x = 0.7, xend = 1.3, y = 0.3, yend = 0.3), inherit.aes = FALSE, size = 0.5) +  # top horizontal
-#   geom_segment(aes(x = 1.3, xend = 1.3, y = 0.27, yend = 0.3), inherit.aes = FALSE, size = 0.5) + # left vertical
-#   geom_segment(aes(x = 0.7, xend = 0.7, y = 0.27, yend = 0.3), inherit.aes = FALSE, size = 0.5) + # right vertical
-#   geom_text(aes(x = 1, y = 0.32), label = "*", inherit.aes = FALSE, size = 5) +              # star in middle
-#   
-#   geom_segment(aes(x = 4.7, xend = 5.3, y = 0.6, yend = 0.6), inherit.aes = FALSE, size = 0.5) +  # top horizontal
-#   geom_segment(aes(x = 5.3, xend = 5.3, y = 0.57, yend = 0.6), inherit.aes = FALSE, size = 0.5) + # left vertical
-#   geom_segment(aes(x = 4.7, xend = 4.7, y = 0.57, yend = 0.6), inherit.aes = FALSE, size = 0.5) + # right vertical
-  # geom_text(aes(x = 5, y = 0.62), label = "*", inherit.aes = FALSE, size = 5) +              # star in middle
-
   geom_text(data = prop_df %>%
               dplyr::filter(group=="control") %>%
               dplyr::filter(p.value < 0.05) %>%

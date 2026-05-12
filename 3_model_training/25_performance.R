@@ -1,3 +1,10 @@
+# ---------------------------------------------------------------------------
+# 25. Model performance summary (confusion matrices, ROC, PR, subgroup metrics)
+#
+# Inputs:  xgboost test-set predictions, subject_preds_testset, preleukemia rows
+# Outputs: confusion-matrix heatmaps, ROC/PR plots, per-cohort and per-disease
+#          performance PNGs and metric CSVs
+# ---------------------------------------------------------------------------
 source("~/mounts/research/src/Rfunctions/library.R")
 library(pROC)
 library(xgboost)
@@ -5,7 +12,7 @@ library(caret)
 library(SHAPforxgboost)
 library(PRROC)
 library(reshape2)
-library(patchwork) 
+library(patchwork)
 library(rstatix)
 library(pheatmap)
 library(Hmisc)

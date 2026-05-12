@@ -1,3 +1,10 @@
+# ---------------------------------------------------------------------------
+# 5. Train/validation/test split and post-split processing
+#
+# Inputs:  combined clinical + image-derived feature table (RDS/CSV)
+# Outputs: training / validation / test CSVs and combined whole set;
+#          a preleukemia rows CSV used downstream
+# ---------------------------------------------------------------------------
 source("~/mounts/research/src/Rfunctions/library.R")
 library(xgboost)
 library(survival)
@@ -9,14 +16,8 @@ library(pROC)
 library(MLmetrics)
 library(MatchIt)
 
-#setwd("~/mounts/research/husdatalake/disease/results/Preleukemia_mgg/Theerin's_results")
 df<- readRDS("~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data_norm.rds")
 unnorm<-read.csv("~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data.rds")
-# write_csv(unnorm,"~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data.csv")
-# saveRDS(unnorm, file = "~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data.rds")
-# unnorm<-read.csv("~/mounts/research/husdatalake/disease/data/Preleukemia_mgg/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data.rds")
-# sum(unnorm$ba > 50, na.rm = TRUE)
-# sum(unnorm$eo > 75, na.rm = TRUE)
 
 #clean
 df <- df %>% filter(age >= 18)
@@ -45,25 +46,9 @@ df_clean = df_clean %>%
   dplyr::filter(!is.na(time_to_event)) %>%
   mutate(time = ifelse(event==1, time_to_event, -time_to_event))
 
-# clinical_features <- c("age","gender","hb","wbc","plt","mch","mchc","rdw","ba","eo","lym",
-#                        "metamyelo","mo","myelo","ne","band")
-# cell_stats <- colnames(df_clean)[32:440]
-# n_all_na_clinical <- df_clean %>%
-#   summarise(n = sum(if_all(all_of(clinical_features), is.na))) %>%
-#   pull(n)
-# n_all_na_clinical 
-# n_all_na_cell <- df_clean %>%
-#   summarise(n = sum(if_all(all_of(cell_stats), is.na))) %>%
-#   pull(n)
-# n_all_na_cell
-
 # Remove unnecessary variables
 df_clean = df_clean %>%
-  dplyr::select(-c(which(names(df_clean) == "Band_neutrophils") : which(names(df_clean) == "age_group"))) 
-# %>%
-#   dplyr::select(-c("Myelocytes-HYPERGRANULATED_proportion",
-#                    "Myelocytes-BILOBED_proportion",
-#                    "Myelocytes-AUER_proportion"))
+  dplyr::select(-c(which(names(df_clean) == "Band_neutrophils") : which(names(df_clean) == "age_group")))
 
 # make album_id and yearfrom ID if album_id or year is NA
 df_clean <- df_clean %>%
@@ -137,21 +122,6 @@ df_clean <- df_clean %>%
   )
 
 
-
-#Reassign group
-# df_clean <- df_clean %>%
-#   mutate(new_group = case_when(
-#     group == "preleukemia" & time_to_event < 60 ~ "early",
-#     group == "preleukemia" & time_to_event <= 1825  ~ "preleukemia",
-#     group == "preleukemia" & time_to_event > 1825  ~ "late",
-#     group == "mds" ~ "mds",
-#     group == "aml" ~ "aml",
-#     TRUE ~ as.character(group)
-#   ))
-# 
-# df_clean$new_group <- factor(df_clean$new_group,
-#                        levels = c("control","preleukemia","early","late","mds","aml"))
-#table(df_clean$new_group)
 
 clinical_features <- c("age","gender","hb","wbc","plt","mch","mchc","rdw","ba","eo","lym",
                        "metamyelo","mo","myelo","ne","band")
