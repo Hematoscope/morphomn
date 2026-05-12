@@ -6,7 +6,7 @@ myelodysplastic syndrome [MDS]) from **routinely
 acquired peripheral-blood smear and bone-marrow morphology images**.
 
 The pipeline links cell-morphology image features extracted by an AI-based and CE-certified medical software designed for cytomorphological analysis
-([Cellbytes](www.cellbytes.io)) with electronic-health-record laboratory values,
+([Cellbytes](https://cellbytes.io/)) with electronic-health-record laboratory values,
 demographics, and diagnoses, and trains several classifier families:
 
 - Multiple-instance learning (MIL) deep models: **gated ABMIL** and a
