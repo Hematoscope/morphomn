@@ -1,12 +1,12 @@
 # Preleukemia — code repository
 
 This repository contains the analysis and modeling code used in our study on
-predicting future haematological malignancy (acute myeloid leukaemia [AML],
-myelodysplastic syndrome [MDS], and myelofibrosis [MF]) from **routinely
+predicting future myeloid neoplasms (acute myeloid leukaemia [AML] and
+myelodysplastic syndrome [MDS]) from **routinely
 acquired peripheral-blood smear and bone-marrow morphology images**.
 
-The pipeline links cell-morphology image features (extracted by a
-self-supervised cell encoder) with electronic-health-record laboratory values,
+The pipeline links cell-morphology image features extracted by an AI-based and CE-certified medical software designed for cytomorphological analysis
+([Cellbytes](www.cellbytes.io)) with electronic-health-record laboratory values,
 demographics, and diagnoses, and trains several classifier families:
 
 - Multiple-instance learning (MIL) deep models: **gated ABMIL** and a
