@@ -1,0 +1,43 @@
+# Python dependencies for the Preleukemia (MorphoMN) analysis pipeline.
+#
+# This file is provided for users who prefer pip / venv over conda. The
+# canonical install path is the conda environment built by
+#   3_model_training/00a_setup_conda_env.sh
+# which additionally pins CPU-only PyTorch and uses conda-forge builds for
+# the heavy scientific stack.
+#
+# Tested on Python 3.10. Versions intentionally left unpinned; pin to the
+# versions emitted by `pip freeze` after a successful run if you need
+# strict reproducibility.
+#
+# Install with:
+#   python -m venv .venv
+#   source .venv/bin/activate
+#   pip install -r requirements.txt
+
+# Core scientific stack -------------------------------------------------------
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+statsmodels
+
+# Plotting --------------------------------------------------------------------
+matplotlib
+seaborn
+statannotations
+adjustText
+
+# Modelling -------------------------------------------------------------------
+xgboost
+shap
+polars
+
+# Deep learning (CPU build; install GPU builds separately if needed) ----------
+torch
+torchvision
+
+# I/O and utilities -----------------------------------------------------------
+openpyxl
+psutil

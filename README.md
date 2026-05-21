@@ -27,6 +27,7 @@ final_scripts/
 ├── README.md                                 # this file
 ├── LICENSE                                   # MIT
 ├── install_packages.R                        # install all CRAN R packages
+├── requirements.txt                          # Python packages (pip alternative)
 ├── parameters                                # shared path variables
 │
 ├── 1_data_preprocessing/                     # build the modelling dataset
@@ -43,34 +44,40 @@ final_scripts/
 │   ├── 4_number_of_cells.R
 │   ├── 5_baseline_table.R
 │   ├── 6_myelocytes.R
-│   └── 7_CBC_vs_SSL_correlation.R
+│   ├── 7_CBC_vs_SSL_correlation.R
+│   ├── cell_proportions_per_group.py
+│   └── preleukemia_vs_control_sample_level.py
 │
-└── 3_model_training/                         # ML training, evaluation, downstream
-    ├── 00a_setup_conda_env.sh
-    ├── 00b_preprocessing.R
-    ├── 01_celltype_agg.py
-    ├── 02_abmil.py
-    ├── 03_transformer_mil.py
-    ├── 04a_lgbm_maxpool.py
-    ├── 04b_maxpool_mil_ablation.py
-    ├── 05_maxpool_cell_importance.py
-    ├── 06_maxpool_predictions.py
-    ├── 07_confusion_matrices.py
-    ├── 08_feature_importance.py
-    ├── 09_xgboost_celltype_build_celltype_features.py
-    ├── 10_xgboost_celltype_feature_selection.py
-    ├── 11_xgboost_celltype_ablation_topk.py
-    ├── 12_xgboost_celltype_model_training.py
-    ├── 13_xgboost_celltype_final_predictions.py
-    ├── 14_xgboost_celltype_export_final_model_data.py
-    ├── 15_xgboost_SHAP_extraction.R
-    ├── 16_SHAP.R
-    ├── 17_model_calibration.R
-    ├── 18_celltypes_in_SSL.R
-    ├── 19_genomics.R
-    ├── 20_Balloon_plot_downstream_analyses.R
-    ├── 21_KM_curve.R
-    └── 22_performance.R
+├── 3_model_training/                         # ML training, evaluation, downstream
+│   ├── 00a_setup_conda_env.sh
+│   ├── 00b_preprocessing.R
+│   ├── 01_celltype_agg.py
+│   ├── 02_abmil.py
+│   ├── 03_transformer_mil.py
+│   ├── 04a_lgbm_maxpool.py
+│   ├── 04b_maxpool_mil_ablation.py
+│   ├── 05_maxpool_cell_importance.py
+│   ├── 06_maxpool_predictions.py
+│   ├── 07_confusion_matrices.py
+│   ├── 08_feature_importance.py
+│   ├── 09_xgboost_celltype_build_celltype_features.py
+│   ├── 10_xgboost_celltype_feature_selection.py
+│   ├── 11_xgboost_celltype_ablation_topk.py
+│   ├── 12_xgboost_celltype_model_training.py
+│   ├── 13_xgboost_celltype_final_predictions.py
+│   ├── 14_xgboost_celltype_export_final_model_data.py
+│   ├── 15_xgboost_SHAP_extraction.R
+│   ├── 16_SHAP.R
+│   ├── 17_model_calibration.R
+│   ├── 18_celltypes_in_SSL.R
+│   ├── 19_genomics.R
+│   ├── 20_Balloon_plot_downstream_analyses.R
+│   ├── 21_KM_curve.R
+│   └── 22_performance.R
+│
+└── 4_model_explainability/                   # post-hoc cell-level explainability
+    ├── cell_level_pred_preleukemia_vs_pred_control.py
+    └── cell_level_SSL_explainability.py
 ```
 
 ---
@@ -98,6 +105,8 @@ final_scripts/
 | `5_baseline_table.R` | Baseline characteristics tables (overall, by group, by set) |
 | `6_myelocytes.R` | Myelocyte prevalence in controls vs. pre-myeloid-neoplasm subjects |
 | `7_CBC_vs_SSL_correlation.R` | Correlation between CBC differential counts and SSL image-derived cell proportions |
+| `cell_proportions_per_group.py` | Cell-type proportions across control / pre-MN / MDS / AML, with age/sex KNN-matched controls; boxplots with pairwise Mann-Whitney annotation and Pre-MN-vs-control line plots binned by age |
+| `preleukemia_vs_control_sample_level.py` | Per-cell-type sample-level morphology comparison (preleukemia vs. control) using Mann-Whitney U + Benjamini-Hochberg FDR; emits a signed −log10 adjP scatter per cell type and per-feature boxplots for highly significant features |
 
 ### Stage 3 — modelling, evaluation, downstream analyses (`3_model_training/`)
 
@@ -132,12 +141,27 @@ SHAP extraction and downstream summaries.
 | `21_KM_curve.R` | Kaplan-Meier cumulative-incidence curves stratified by predicted risk group; Cox models and C-index |
 | `22_performance.R` | Final performance summary — confusion matrices, ROC / PR curves, per-cohort and per-disease metrics |
 
+### Stage 4 — model explainability (`4_model_explainability/`)
+
+Post-hoc cell-level analyses that interpret the final XGBoost classifier by
+asking *which morphological properties differ between the cells the model
+treats as informative.* Both scripts compute Mann-Whitney U tests with
+Cliff's delta effect sizes and Benjamini-Hochberg FDR adjustment.
+
+| Script | Purpose |
+|---|---|
+| `cell_level_pred_preleukemia_vs_pred_control.py` | Per-cell-type morphology comparison between samples *predicted* as preleukemia and samples *predicted* as control; produces per-cell-type and pooled volcano plots, a diverging Cliff's-delta plot of significant features, and an overlay against the observed-label comparison |
+| `cell_level_SSL_explainability.py` | For each top-SHAP SSL feature, splits cells into high vs. low groups at a percentile threshold (5th / 50th / 95th depending on whether the feature is a p05, mean, or p95 statistic) and compares morphology between the two groups; emits a diverging Cliff's-delta plot per feature plus per-morphology boxplots / proportion bars |
+
 ### Numbering convention
 
 Scripts inside each stage folder are numbered in their intended execution
 order. The folders themselves are numbered (`1_data_preprocessing`,
-`2_data_characterization`, `3_model_training`) to suggest the order in which
-they should be run.
+`2_data_characterization`, `3_model_training`, `4_model_explainability`) to
+suggest the order in which they should be run. The explainability scripts
+in stage 4 depend on outputs of stage 3 (final XGBoost predictions and
+SHAP-ranked feature lists) and on the per-cell parquet store produced in
+stage 1.
 
 ---
 
@@ -179,6 +203,21 @@ conda activate preleukemia
 
 The environment uses Python 3.10 and CPU-only PyTorch, plus XGBoost, polars,
 scikit-learn, SHAP, and the usual scientific stack. No CUDA is required.
+It also installs `statannotations` and `adjustText` (via pip), which are
+used by the cell-proportion and explainability scripts.
+
+If you prefer not to use conda, an equivalent `requirements.txt` is provided
+at the repository root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Note that pip will not pin a CPU-only PyTorch build — install the wheel
+appropriate for your platform from <https://pytorch.org/get-started/locally/>
+if you need a specific variant.
 
 ### Paths
 
@@ -190,7 +229,7 @@ to your local equivalent, or edit `final_scripts/parameters`.
 
 ## How to run the pipeline
 
-Run the three stages in folder order, and run scripts inside each folder in
+Run the four stages in folder order, and run scripts inside each folder in
 numeric order.
 
 ```bash
@@ -203,6 +242,8 @@ Rscript final_scripts/1_data_preprocessing/5_split_process.R
 
 # Stage 2 — data characterization
 for f in final_scripts/2_data_characterization/*.R; do Rscript "$f"; done
+python final_scripts/2_data_characterization/cell_proportions_per_group.py
+python final_scripts/2_data_characterization/preleukemia_vs_control_sample_level.py
 
 # Stage 3 — modelling
 cd final_scripts/3_model_training
@@ -234,6 +275,11 @@ Rscript 19_genomics.R
 Rscript 20_Balloon_plot_downstream_analyses.R
 Rscript 21_KM_curve.R
 Rscript 22_performance.R
+
+# Stage 4 — model explainability
+cd ../4_model_explainability
+python cell_level_pred_preleukemia_vs_pred_control.py
+python cell_level_SSL_explainability.py
 ```
 
 ---
