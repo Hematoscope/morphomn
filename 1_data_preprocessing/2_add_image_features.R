@@ -8,40 +8,41 @@
 #          (rds, csv)
 # ---------------------------------------------------------------------------
 
-# Libraries
 source("mounts/research/src/Rfunctions/library.R")
 
-# General parameters
 source("mounts/research/husdatalake/disease/scripts/Preleukemia_mgg/parameters")
 
-# Read data
-## Clinical
+# ── Clinical data ──────────────────────────────────────────────────────────
 df = readxl::read_xlsx(paste0(export, "/clinical_data_combined_all_sites_all_samples.xlsx"))
 
-# Image
-im = fread("mounts/research/husdatalake/disease/data/Preleukemia_mgg/image/csv_files/preleukemia_pb_statistics_aggregated.csv") %>%
+# ── Image features (all cohorts) ──────────────────────────────────────────
+im = fread("mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/preleukemia_6_11_aggregated_results/cella_aggregated_all.csv") %>%
   dplyr::rename(ID = album_id) %>%
   mutate(ID = as.character(ID))
-im1 = fread("mounts/research/husdatalake/disease/data/Preleukemia_mgg/image/csv_files/preleukemia_pb_missing_2023_aggregated.csv") %>%
+im1 = fread("mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/preleukemia_6_11_aggregated_results/wm_aggregated_all.csv") %>%
   dplyr::rename(ID = album_id) %>%
   mutate(ID = as.character(ID))
 im = bind_rows(im, im1)
-im1 = fread("mounts/research/husdatalake/disease/data/Preleukemia_mgg/image/csv_files/preleukemia_pb_Croatia_aggregated.csv") %>%
+im1 = fread("mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/preleukemia_6_11_aggregated_results/croatia_aggregated_all.csv") %>%
   dplyr::rename(ID = album_id) %>%
   mutate(ID = as.character(ID),
          ID = ifelse(nchar(ID)==9, paste0("0", ID), ID))
 im = bind_rows(im, im1)
-im1 = fread("mounts/research/husdatalake/disease/data/Preleukemia_mgg/image/csv_files/preleukemia_pb_MLL_aggregated.csv") %>%
+im1 = fread("mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/preleukemia_6_11_aggregated_results/MLL_aggregated_all.csv") %>%
   dplyr::rename(ID = album_id) %>%
   mutate(ID = as.character(ID))
 im = bind_rows(im, im1)
-im1 = fread("mounts/research/husdatalake/disease/data/Preleukemia_mgg/image/csv_files/preleukemia_pb_Thailand_aggregated.csv") %>%
+im1 = fread("mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/preleukemia_6_11_aggregated_results/thailand_2026_aggregated_all.csv") %>%
+  dplyr::rename(ID = album_id) %>%
+  mutate(ID = as.character(ID))
+im = bind_rows(im, im1)
+im1 = fread("mounts/research/husdatalake/disease/processed_data/Preleukemia_mgg/mgg_data/preleukemia_6_11_aggregated_results/thailand_aggregated_all.csv") %>%
   dplyr::rename(ID = album_id) %>%
   mutate(ID = as.character(ID))
 im = bind_rows(im, im1)
 rm(im1)
 
-# Order
+# ── Harmonise year/ID and join ─────────────────────────────────────────────
 im = im %>%
   ungroup() %>%
   dplyr::select(year=mgg_database, ID, everything()) %>%
@@ -50,21 +51,19 @@ df = df %>%
   mutate(ID = ifelse(is.na(ID), album_id, ID)) %>%
   distinct()
 
-# Edit
+# Normalize year identifiers so Cella/MLL/Thai/Croa join on ID alone
 im = im %>%
   mutate(year = ifelse(str_detect(year, "Cella|MLL|Thai|Croa"), NA, year))
 df = df %>%
   mutate(year = ifelse(str_detect(year, "Cella|MLL|Thai|Croa"), NA, year))
 
-
-# Join
 df = df %>%
   dplyr::left_join(im)
 
-# Remove joining errors
+# ── Resolve Cella duplicates (album_id == ID vs. album_id != ID) ───────────
 t1 = df %>%
   dplyr::filter((sampletype == "Cella" & album_id == ID))
-t2 = df %>% 
+t2 = df %>%
   dplyr::filter((sampletype == "Cella" & album_id != ID))
 t2 = bind_rows(t1, t2)
 t3 = t2 %>%
@@ -75,7 +74,6 @@ t3 = t2 %>%
   dplyr::arrange(ok) %>%
   slice(1) %>%
   ungroup()
-# NaN to NA
 t3 = t3 %>% mutate_all(function(x) ifelse(is.nan(x), NA, x))
 df = df %>%
   dplyr::left_join(t3 %>% dplyr::select(henkilotunnus, year, album_id, ok)) %>%
@@ -102,20 +100,25 @@ t1 = df %>%
   summarise(n = n()) %>%
   dplyr::filter(n>1)
 
-# Remove redundant variables
+# Remove redundant image QC columns
 df = df %>%
   dplyr::select(-contains("_in_statistics"), -contains("Blasts"), -contains("Promono"), -contains("APL"))
 
+df$sampletype = ifelse(is.na(df$sampletype), NA,
+                       ifelse(!is.na(df$year) & str_detect(df$year, "Vision"), "WM", "Cella"))
 
-# Save
+# Remove erroneous Thai samples
+df = df %>%
+  dplyr::filter(!(ID %in% c("FN6769", "GN3859", "GN3859", "AL7167", "KI4481") & group != "preleukemia")) %>%
+  dplyr::filter(!(ID == "FN6769" & round(`Living_cells-Neutrophils_proportion`, 3)==0.743))
+
 saveRDS(df, paste0(import, "/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data.rds"))
 fwrite(df, paste0(import, "/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data.csv"))
 
 
-# Normalize lab values
+# ── Normalize lab values against healthy-population medians ───────────────
 df = readRDS(paste0(import, "/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data.rds"))
 
-## Read normalized healthy data
 healthy = readRDS(paste0(import, "/lab_healthy_median.rds")) %>%
   dplyr::select(-n) %>%
   dplyr::rename(tulos_healthy = tulos) %>%
@@ -130,13 +133,11 @@ healthy = healthy %>%
                 gender = sukupuoli_selite) %>%
   mutate(tulos_healthy = ifelse(tutkimus_lyhenne == "hb", tulos_healthy/10, tulos_healthy))
 
-# Define the bin breaks (including rightmost bin for ages 100 and above)
+# Age bins for matched normalization
 breaks <- c(seq(0, 100, by = 5), 200)
-# Label the bins with descriptive text
 bin_labels <- paste0(breaks[-length(breaks)], "-", breaks[-1])
 bin_labels = bin_labels[-21]
-bin_labels[length(bin_labels)+1] <- "100+"  # Add label for the last bin
-# Create a new column named "age_group" with binned categories
+bin_labels[length(bin_labels)+1] <- "100+"
 df$age_group <- cut(df$age, breaks = breaks, right = FALSE, labels = bin_labels)
 
 df %>%
@@ -144,7 +145,7 @@ df %>%
   distinct() %>%
   nrow()
 
-# Normalize
+# Subtract age- and sex-matched healthy median
 df1 = df %>%
   dplyr::select(album_id, year, ID, date_of_sampling, age_group, gender, unique(healthy$tutkimus_lyhenne)) %>%
   reshape2::melt(id.vars = c("album_id", "year", "ID", "date_of_sampling"), variable.name = "tutkimus_lyhenne", value.name = "tulos") %>%
@@ -158,12 +159,11 @@ df2 = df %>%
   dplyr::left_join(df1 %>% dplyr::select(-gender)) %>%
   dplyr::select(names(df))
 
-# Save
 saveRDS(df2, paste0(import, "/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data_norm.rds"))
 fwrite(df2, paste0(import, "/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data_norm.csv"))
 
 
-# Data for Oona
+# ── SSL analysis export ────────────────────────────────────────────────────
 df3 = df2 %>%
   dplyr::select(-c(which(names(df2) == "Band_neutrophils") : which(names(df2) == "age_group"))) %>%
   dplyr::mutate(album_id = ifelse(!is.na(album_id), album_id, ID),
@@ -173,4 +173,3 @@ df3 = df2 %>%
                                             ifelse(cohort == 3, "Croatia",
                                                    ifelse(cohort == 4, "Cella", NA))))))
 fwrite(df3, paste0(import, "/clinical_data/Theerin/clinical_data_combined_all_sites_with_image_data_norm_for_ssl_analyses.csv"))
-

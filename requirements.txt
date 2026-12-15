@@ -32,6 +32,7 @@ adjustText
 # Modelling -------------------------------------------------------------------
 xgboost
 shap
+lifelines
 polars
 
 # Deep learning (CPU build; install GPU builds separately if needed) ----------
