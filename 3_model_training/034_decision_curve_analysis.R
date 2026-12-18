@@ -1,5 +1,5 @@
 # ============================================================
-# Script 12 — 12_decision_curve_analysis.R
+# 034 — 034_decision_curve_analysis.R
 # ============================================================
 # Description: Performs decision curve analysis (DCA) on the XGBoost-Cox
 #   model test-set predictions. Calibrates the raw hazard score to a
@@ -17,7 +17,7 @@
 #   - DCA plots displayed to screen (plot(dca_res))
 #
 # Usage:
-#   Rscript 12_decision_curve_analysis.R
+#   Rscript 034_decision_curve_analysis.R
 # ============================================================
 
 source("~/mounts/research/src/Rfunctions/library.R")

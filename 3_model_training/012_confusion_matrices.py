@@ -243,21 +243,21 @@ else:
     preds['album_id'] = preds['album_id'].astype(str).str.strip()
 
     # 'event' column was added by 014; fall back to 'true_label' if absent (older CSV)
-    if 'event' not in preds.columns and 'true_label' in preds.columns:
-        preds['event'] = preds['true_label']
-
-    # Ensure time_to_event and event are present — join clinical CSVs if either is missing
-    if 'time_to_event' not in preds.columns or 'event' not in preds.columns:
-        print('  [INFO] time_to_event/event missing from predictions CSV — joining clinical data')
-        _clin = pd.concat([
-            _load_meta('validation_set_clinical.csv')[['year','album_id','event','time_to_event']],
-            _load_meta('test_set_clinical.csv')[['year','album_id','event','time_to_event']],
-        ], ignore_index=True).drop_duplicates(subset=['year','album_id'])
-        # Drop any existing partial columns to avoid suffix collisions
-        for _c in ['event', 'time_to_event']:
-            if _c in preds.columns:
-                preds = preds.drop(columns=[_c])
-        preds = preds.merge(_clin, on=['year','album_id'], how='left')
+    # Always join event and time_to_event from the clinical CSVs (ground truth),
+    # ignoring whatever version may have been embedded in the predictions CSV by
+    # script 014.  This guarantees that PRAUC / AUROC here and in script 027 are
+    # computed on the same eligible patient subsets.
+    _clin = pd.concat([
+        _load_meta('validation_set_clinical.csv')[['year','album_id','event','time_to_event']],
+        _load_meta('test_set_clinical.csv')[['year','album_id','event','time_to_event']],
+    ], ignore_index=True).drop_duplicates(subset=['year','album_id'])
+    for _c in ['event', 'time_to_event', 'true_label']:
+        if _c in preds.columns:
+            preds = preds.drop(columns=[_c])
+    preds = preds.merge(_clin, on=['year','album_id'], how='left')
+    n_missing = preds['time_to_event'].isna().sum()
+    if n_missing:
+        print(f'  [WARN] {n_missing} rows have no matching clinical record after join')
 
     for model_name, prob_col in COX_VARIANTS:
         if prob_col not in preds.columns:

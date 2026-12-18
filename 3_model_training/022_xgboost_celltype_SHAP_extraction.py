@@ -193,7 +193,7 @@ FEAT_LABELS = {
     'hct':                      'HCT',
     'hb':                       'HB',
     'band':                     'Band neutrophils (%)',
-    'frac_band_neutrophil':     'Band neutrophils (image, %)',
+    'frac_band_neutrophil':     'Band neutrophils (%, image)',
     'mo':                       'Monocytes (%)',
     'frac_monocyte':            'Monocytes (%, image)',
     'mchc':                     'MCHC',
@@ -225,9 +225,7 @@ ax.grid(axis='x', alpha=0.3); ax.spines[['top','right']].set_visible(False)
 # Remove extra whitespace at bottom (above origin / before lowest y-axis label)
 ax.set_ylim(-0.5, TOP_N - 0.5)
 plt.tight_layout()
-fig.savefig(os.path.join(RESULTS, 'shap_importance.png'), dpi=600, bbox_inches='tight')
-fig.savefig(os.path.join(RESULTS, 'shap_importance.svg'), bbox_inches='tight')
-
+fig.savefig(os.path.join(RESULTS, 'shap_importance.png'), dpi=300, bbox_inches='tight')
 plt.close()
 print("  Saved shap_importance.png")
 
@@ -254,9 +252,7 @@ ax.set_title(f'XGBoost Cox Celltype (all) — SHAP Summary (top {TOP_N})\n'
 sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(0,1)); sm.set_array([])
 fig.colorbar(sm, ax=ax, label='Normalised feature value', shrink=0.6)
 plt.tight_layout()
-fig.savefig(os.path.join(RESULTS, 'shap_beeswarm.png'), dpi=600, bbox_inches='tight')
-fig.savefig(os.path.join(RESULTS, 'shap_beeswarm.svg'), bbox_inches='tight')
-
+fig.savefig(os.path.join(RESULTS, 'shap_beeswarm.png'), dpi=300, bbox_inches='tight')
 plt.close()
 print("  Saved shap_beeswarm.png")
 

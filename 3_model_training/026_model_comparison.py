@@ -28,7 +28,7 @@ Outputs
   results/model_comparison_stats.csv
 
 Usage:
-    python scripts/remote/026_model_comparison.py
+    python scripts/remote/027_model_comparison.py
 """
 
 import os, warnings, functools
@@ -87,7 +87,7 @@ def make_1y_labels(times, events):
 # ── F10-maximising threshold (12 % FPR ceiling) ───────────────────────────────
 MAX_FPR = 0.12   # FPR ceiling matching 008_xgboost_cox_celltype.py
 
-def _f_beta_026(tp, fp, fn, b2=BETA2):
+def _f_beta_027(tp, fp, fn, b2=BETA2):
     d = (1 + b2)*tp + b2*fn + fp
     return (1 + b2)*tp / d if d > 0 else 0.0
 
@@ -113,7 +113,7 @@ def find_f10_threshold(scores, events, times, days_5y=DAYS_5Y,
             continue
         if n_neg > 0 and fp / n_neg > max_fpr:
             continue
-        v = _f_beta_026(tp, fp, fn)
+        v = _f_beta_027(tp, fp, fn)
         if v > best_f:
             best_f, best_t = v, float(t)
     return best_t
@@ -334,13 +334,26 @@ for name, subdir, prefix in [
     sources.append((name, te_p, _te_lbl, _te_tte, va_p, _va_lbl, _va_tte))
     print(f'  Loaded {name}: test={n}')
 
-# XGBoost-Cox (All / Clinical / Morphology) from combined prediction CSV
+# XGBoost-Cox (All / Clinical / Morphology) from combined prediction CSV.
+# event and time_to_event are always taken from the clinical CSVs (ground truth)
+# rather than from the embedded columns in the predictions CSV, so that the
+# eligible patient subset here is identical to that used in script 012.
 _cox_csv = os.path.join(BASE, 'results', 'xgboost_cox', 'xgb_cox_celltype_predictions.csv')
 if os.path.exists(_cox_csv):
     _cox_df = pd.read_csv(_cox_csv, dtype={'year': str, 'album_id': str})
-    _cox_df['time_to_event'] = pd.to_numeric(_cox_df.get('time_to_event'), errors='coerce')
-    if 'event' not in _cox_df.columns and 'true_label' in _cox_df.columns:
-        _cox_df['event'] = _cox_df['true_label']
+    _cox_df['year']     = _cox_df['year'].str.strip()
+    _cox_df['album_id'] = _cox_df['album_id'].astype(str).str.strip()
+    # Drop embedded clinical columns and re-join from ground-truth CSVs
+    for _c in ['event', 'time_to_event', 'true_label']:
+        if _c in _cox_df.columns:
+            _cox_df = _cox_df.drop(columns=[_c])
+    _clin_all = pd.concat([val_meta, test_meta], ignore_index=True) \
+                  .drop_duplicates(subset=['year','album_id']) \
+                  [['year','album_id','event','time_to_event']]
+    _cox_df = _cox_df.merge(_clin_all, on=['year','album_id'], how='left')
+    _n_miss = _cox_df['time_to_event'].isna().sum()
+    if _n_miss:
+        print(f'  [WARN] XGBoost-Cox: {_n_miss} rows have no matching clinical record')
     _te_cox = _cox_df[_cox_df['split'] == 'test']
     _va_cox = _cox_df[_cox_df['split'] == 'validation']
     for display, pcol in [

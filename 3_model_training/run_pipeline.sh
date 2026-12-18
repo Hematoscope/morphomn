@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ── Optional range filter ─────────────────────────────────────────────────────
 FROM="${1:-001}"
-TO="${2:-032}"
+TO="${2:-036}"
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 run_py() {
@@ -88,6 +88,10 @@ run_r  "029" "029_genomics.R"
 run_r  "030" "030_balloon_plot_downstream_analyses.R"
 run_r  "031" "031_KM_curve.R"
 run_r  "032" "032_performance.R"
+run_r  "033" "033_performance_comparison.R"
+run_r  "034" "034_decision_curve_analysis.R"
+run_r  "035" "035_Age_subgroup.R"
+run_r  "036" "036_model_calibration.R"
 
 echo ""
 echo "════════════════════════════════════════════════════════"

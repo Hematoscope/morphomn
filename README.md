@@ -24,9 +24,10 @@ and SHAP.
 ## Repository layout
 
 ```
-final_scripts/
+morphomn/
 ├── README.md                                      # this file
 ├── LICENSE                                        # MIT
+├── 000_setup_conda_env.sh                         # create the Python conda env (same as in 3_model_training/)
 ├── install_packages.R                             # install all CRAN R packages
 ├── requirements.txt                               # Python packages (pip)
 ├── parameters                                     # shared path variables
@@ -82,7 +83,9 @@ final_scripts/
 │   ├── 031_KM_curve.R
 │   ├── 032_performance.R
 │   ├── 033_performance_comparison.R
-│   ├── 034_Age_subgroup.R
+│   ├── 034_decision_curve_analysis.R
+│   ├── 035_Age_subgroup.R
+│   ├── 036_model_calibration.R
 │   ├── cox_eval.py
 │   └── run_pipeline.sh
 │
@@ -92,8 +95,12 @@ final_scripts/
     ├── 3_Cell_selection.R
     ├── 4_CompareCBC.R
     ├── 5_Balloon_plot_downstream_analyses.R
-    ├── cell_level_pred_preleukemia_vs_pred_control.py
-    └── cell_level_SSL_explainability.py
+    ├── cell_level_pred_vs_ctrl_analysis.py
+    ├── cell_level_ssl_explainability.py
+    ├── cell_proportions_analysis.py
+    ├── pre_MDS_pred_ipssr.py
+    ├── pre_MN_mutation_boxplots.py
+    └── preleukemia_shap_heatmaps.py
 ```
 
 ---
@@ -164,16 +171,19 @@ proportional-hazards objective.
 | `031_KM_curve.R` | Kaplan-Meier cumulative-incidence curves stratified by predicted risk group; Cox models and C-index |
 | `032_performance.R` | Final performance summary — confusion matrices, ROC / PR curves, per-cohort and per-disease metrics |
 | `033_performance_comparison.R` | Test-set performance metrics with bootstrap 95% CIs for all three XGBoost-Cox feature sets; pairwise comparisons with Holm correction |
-| `034_Age_subgroup.R` | Age-stratified performance analysis (<50 vs ≥50 years): confusion matrices, C-index, AUROC, PRAUC per age group |
+| `034_decision_curve_analysis.R` | Decision curve analysis (R, `dcurves`) for the XGBoost-Cox model at a 5-year horizon; the raw hazard score is calibrated to a probability with a Cox model fitted on the training set |
+| `035_Age_subgroup.R` | Age-stratified performance analysis (<50 vs ≥50 years): confusion matrices, C-index, AUROC, PRAUC per age group |
+| `036_model_calibration.R` | Test-set calibration of the XGBoost-Cox model at 1–5 years: decile-grouped observed Kaplan-Meier event probability vs. mean log-hazard score |
 | `cox_eval.py` | Shared evaluation helper: concordance index, time-stratified metrics, calibration |
-| `run_pipeline.sh` | Shell script orchestrating the full Python pipeline (stages 000–028) |
+| `run_pipeline.sh` | Shell script running scripts 001–036 in order; accepts an optional range (e.g. `bash run_pipeline.sh 005 015`) |
 
 ### Stage 4 — model explainability (`4_model_explainability/`)
 
 Post-hoc cell-level analyses that interpret the final XGBoost-Cox classifier by
 asking *which morphological properties differ between the cells the model
-treats as informative.* Both Python scripts compute Mann-Whitney U tests with
-Cliff's delta effect sizes and Benjamini-Hochberg FDR adjustment.
+treats as informative,* and how model predictions relate to clinical risk
+scores and driver mutations. The two cell-level scripts compute Mann-Whitney U
+tests with Cliff's delta effect sizes and Benjamini-Hochberg FDR adjustment.
 
 | Script | Purpose |
 |---|---|
@@ -182,8 +192,12 @@ Cliff's delta effect sizes and Benjamini-Hochberg FDR adjustment.
 | `3_Cell_selection.R` | Select and characterise cells with high model-assigned importance |
 | `4_CompareCBC.R` | Compare CBC parameters between predicted risk groups |
 | `5_Balloon_plot_downstream_analyses.R` | Balloon plots of morphological comparisons across model-predicted subgroups |
-| `cell_level_pred_preleukemia_vs_pred_control.py` | Per-cell-type morphology comparison between samples *predicted* as preleukemia and samples *predicted* as control; produces per-cell-type and pooled volcano plots, a diverging Cliff's-delta plot of significant features, and an overlay against the observed-label comparison |
-| `cell_level_SSL_explainability.py` | For each top-SHAP SSL feature, splits cells into high vs. low groups at a percentile threshold (5th / 50th / 95th depending on whether the feature is a p05, mean, or p95 statistic) and compares morphology between the two groups; emits a diverging Cliff's-delta plot per feature plus per-morphology boxplots / proportion bars |
+| `cell_level_pred_vs_ctrl_analysis.py` | Per-cell-type morphology comparison between samples *predicted* as preleukemia and samples *predicted* as control; produces per-cell-type and pooled volcano plots, a diverging Cliff's-delta plot of significant features, and an overlay against the observed-label comparison |
+| `cell_level_ssl_explainability.py` | For top-SHAP SSL features, splits samples into high vs. low groups at the training-set median and compares cell morphology between the two groups; emits diverging Cliff's-delta plots plus continuous / binary distribution plots |
+| `cell_proportions_analysis.py` | Age- and sex-matched (KNN) control selection and cell-type proportion comparison across Control / Pre-MN / MDS (incl. MDS/MPN) / AML |
+| `pre_MDS_pred_ipssr.py` | Correctness of XGBoost-Cox predictions in pre-MDS test samples stratified by IPSS-R risk class (all samples, and MDS subtype only) |
+| `pre_MN_mutation_boxplots.py` | Top SHAP features in pre-AML patients stratified by TET2 and SRSF2 mutation status (boxplots with statistical annotation) |
+| `preleukemia_shap_heatmaps.py` | Hierarchically clustered heatmaps (Ward linkage, z-scored, median-imputed) of the top SHAP features in the pre-AML and pre-MDS cohorts |
 
 ### Numbering convention
 
@@ -204,7 +218,7 @@ stage 1.
 R 4.2 or newer is recommended.
 
 ```bash
-Rscript final_scripts/install_packages.R
+Rscript install_packages.R
 ```
 
 The script installs every CRAN package referenced by the R code in this
@@ -218,7 +232,7 @@ Several R scripts also `source()` two project-internal helpers:
 
 - `mounts/research/src/Rfunctions/library.R` — loads commonly used libraries
   in our cluster environment.
-- `final_scripts/parameters` — short text file with shared base paths.
+- `parameters` — short text file with shared base paths.
 
 When running outside our environment you may either replace those `source()`
 calls with explicit `library()` calls (everything they pull in is installed
@@ -226,7 +240,8 @@ by `install_packages.R`) or recreate `library.R` locally.
 
 ### Python
 
-A conda environment is provided. From `3_model_training/`:
+A conda environment is provided. From the repository root (an identical copy
+of the script is also in `3_model_training/`):
 
 ```bash
 bash 000_setup_conda_env.sh
@@ -255,7 +270,7 @@ if you need a specific variant.
 
 All scripts use paths rooted at `mounts/research/.../Preleukemia_mgg/` — the
 on-cluster project layout. To run elsewhere, search-and-replace the root path
-to your local equivalent, or edit `final_scripts/parameters`.
+to your local equivalent, or edit `parameters`.
 
 ---
 
@@ -266,18 +281,18 @@ numeric order.
 
 ```bash
 # Stage 1 — data preprocessing
-Rscript final_scripts/1_data_preprocessing/1_collect_and_combine_data.R
-Rscript final_scripts/1_data_preprocessing/2_add_image_features.R
-Rscript final_scripts/1_data_preprocessing/3_split_process.R
-Rscript final_scripts/1_data_preprocessing/4_univariate_cox_regression.R
+Rscript 1_data_preprocessing/1_collect_and_combine_data.R
+Rscript 1_data_preprocessing/2_add_image_features.R
+Rscript 1_data_preprocessing/3_split_process.R
+Rscript 1_data_preprocessing/4_univariate_cox_regression.R
 
 # Stage 2 — data characterization
-for f in final_scripts/2_data_characterization/*.R; do Rscript "$f"; done
-python final_scripts/2_data_characterization/cell_proportions_per_group.py
-python final_scripts/2_data_characterization/preleukemia_vs_control_sample_level.py
+for f in 2_data_characterization/*.R; do Rscript "$f"; done
+python 2_data_characterization/cell_proportions_per_group.py
+python 2_data_characterization/preleukemia_vs_control_sample_level.py
 
 # Stage 3 — modelling (Python)
-cd final_scripts/3_model_training
+cd 3_model_training
 Rscript 001_preprocessing.R
 python 002_celltype_agg.py
 python 003_celltype_build_celltype_features.py
@@ -319,7 +334,9 @@ Rscript 030_balloon_plot_downstream_analyses.R
 Rscript 031_KM_curve.R
 Rscript 032_performance.R
 Rscript 033_performance_comparison.R
-Rscript 034_Age_subgroup.R
+Rscript 034_decision_curve_analysis.R
+Rscript 035_Age_subgroup.R
+Rscript 036_model_calibration.R
 
 # Stage 4 — model explainability
 cd ../4_model_explainability
@@ -328,16 +345,21 @@ Rscript 2_preleukemia_profile.R
 Rscript 3_Cell_selection.R
 Rscript 4_CompareCBC.R
 Rscript 5_Balloon_plot_downstream_analyses.R
-python cell_level_pred_preleukemia_vs_pred_control.py
-python cell_level_SSL_explainability.py
+python cell_level_pred_vs_ctrl_analysis.py
+python cell_level_ssl_explainability.py
+python cell_proportions_analysis.py
+python pre_MDS_pred_ipssr.py
+python pre_MN_mutation_boxplots.py
+python preleukemia_shap_heatmaps.py
 ```
 
-Alternatively, the full Python pipeline (stages 000–028) can be run via the
+Alternatively, all of stage 3 (scripts 001–036) can be run in one go with the
 orchestration script:
 
 ```bash
-cd final_scripts/3_model_training
-bash run_pipeline.sh
+cd 3_model_training
+bash run_pipeline.sh            # all of 001–036
+bash run_pipeline.sh 005 015    # only 005–015 (inclusive)
 ```
 
 ---
